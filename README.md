@@ -2,8 +2,8 @@
 
 Application web (PWA, utilisable hors ligne) pour chronométrer des sprints de 25 m crawl et compter les coups de bras (CB) de plusieurs nageurs pendant une séance, avec calcul des points, position dans le chemin de progression et export CSV.
 
-- **Onglet Séance** : un chrono par nageur, saisie des CB, finalisation de la séance, export CSV, liste des séances finalisées.
-- **Onglet 10 min** : épreuve de 10 minutes, un appui par aller-retour (50 m) pour chaque élève, chrono commun avec alertes, distance, allure et vitesse.
+- **Onglet Séance** : classes mémorisées (liste d'élèves conservée), un chrono par nageur, saisie des CB, enregistrement et réouverture des séances, finalisation, export CSV.
+- **Onglet 10 min** : épreuve de 10 minutes, un appui par aller-retour (50 m) pour chaque élève, chrono commun ou par ligne d'eau, répartition des élèves en lignes, distance, allure et vitesse.
 - **Onglet Suivi** : évolution de chaque élève d'une séance à l'autre (10 min : distance ; sprint : meilleur score), fiche détaillée et export CSV.
 - **Onglet Barème** : barème et chemin de progression filles, barème et chemin de progression garçons (temps et CB uniquement, sans option de récupération).
 

@@ -775,6 +775,23 @@ html.has-sheet #scroll>header,html.has-sheet #scroll>main,html.has-sheet #scroll
 .sud{margin-top:6px;font-size:13px}
 .sud th,.sud td{padding:4px 3px}
 #suCl{width:100%;min-height:46px;border:2px solid #BFD9EA;border-radius:12px;padding:0 10px;font:inherit;font-size:16px;background:#fff;color:#0E2742}
+
+/* ----- Classes et lignes ----- */
+#clSel{flex:1;min-width:0;min-height:46px;border:2px solid #BFD9EA;border-radius:12px;padding:0 10px;font:inherit;font-size:16px;background:#fff;color:#0E2742}
+.lnrow{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:700;color:#35506A}
+.lnrow input{width:90px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;-webkit-overflow-scrolling:touch}
+.chip{flex:none;min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:2px solid #145DA0;background:#fff;color:#145DA0;font-weight:800;font-size:15px;cursor:pointer}
+.chip.on{background:#145DA0;color:#fff}
+.chip small{opacity:.85;font-weight:700}
+.lnh{margin:16px 4px 0;font-weight:900;color:#145DA0;font-size:17px}
+.asgBan{background:#FFF1E6;border:2px solid #FF914D;border-radius:14px;padding:10px 12px;margin-top:10px;font-weight:700;color:#0E2742}
+.lb{display:inline-block;background:var(--ac);color:#fff;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:900;margin-left:6px}
+.lb:empty{display:none}
+#grid10.asg .tile button{display:none}
+#grid10.asg .tile{cursor:copy}
+.tmw{flex:none;min-width:132px}
+.sc10{font-size:12px;font-weight:800;text-align:center;color:#35506A;margin-top:4px}
 </style>
 </head>
 <body>
@@ -797,7 +814,8 @@ html.has-sheet #scroll>header,html.has-sheet #scroll>main,html.has-sheet #scroll
   <div id="viewSeance">
     <div class="card"><h2>Ma séance</h2>
       <div class="row2"><input type="text" id="sNom" maxlength="60" placeholder="Nom de la séance (ex. Sprint 1)" aria-label="Nom de la séance" oninput="metaIn('nom',this.value)"></div>
-      <div class="row2"><input type="text" id="sClasse" maxlength="40" placeholder="Classe ou groupe (ex. 2de 5)" aria-label="Classe ou groupe" oninput="metaIn('classe',this.value)"><input type="date" id="sDate" aria-label="Date de la séance" onchange="metaIn('date',this.value)"></div>
+      <div class="row2"><select id="clSel" aria-label="Classe" onchange="chooseClass(this.value)"></select><button class="btn-s" onclick="addClass()">+ Classe</button></div>
+      <div class="row2"><input type="date" id="sDate" aria-label="Date de la séance" onchange="metaIn('date',this.value)"><button class="plink" id="clDel" onclick="delClass()">Supprimer la classe</button></div>
       <p class="small" style="margin-top:8px">Un chrono par nageur : « Départ » au signal, « Stop » à la balise des 5 m. Puis saisis les CB. Points, fréquence et position dans le chemin se calculent seuls.</p>
       <details class="imp"><summary>Importer une liste de classe</summary>
         <textarea id="impTxt" rows="5" placeholder="Un élève par ligne : DUPONT Léa&#10;ou Nom;Prénom;F (colonnes copiées depuis un tableur ou Pronote)" aria-label="Liste de classe"></textarea>
@@ -805,7 +823,8 @@ html.has-sheet #scroll>header,html.has-sheet #scroll>main,html.has-sheet #scroll
       </details>
     </div>
     <div id="swList"></div>
-    <div class="btnbar"><button class="printbtn sec" onclick="swAdd()">+ Nageur</button><button class="printbtn" onclick="finalise()">Finaliser la séance</button></div>
+    <div class="btnbar"><button class="printbtn sec" onclick="swAdd()">+ Élève</button><button class="printbtn sec" onclick="saveSeance()">Enregistrer la séance</button></div>
+    <div class="btnbar"><button class="printbtn" onclick="finalise()">Finaliser la séance</button></div>
     <div class="card" style="margin-top:14px"><h2>Séances finalisées</h2><div id="histList"></div></div>
   </div>
 
@@ -817,12 +836,19 @@ html.has-sheet #scroll>header,html.has-sheet #scroll>main,html.has-sheet #scroll
 <div id="tab2" class="hidden">
   <h1 class="t1">10 minutes</h1>
   <div class="bar10" id="bar10" data-st="idle">
-    <div class="tm10" id="tm10">10:00</div>
+    <div class="tmw"><div class="tm10" id="tm10">10:00</div><div class="sc10" id="sc10"></div></div>
     <div class="b10c"><button id="bt10" class="big chrono" onclick="btn10()">▶ Départ des 10 min</button><button class="plink" onclick="reset10()">Remettre à zéro</button></div>
   </div>
+  <div class="chips hidden" id="lnChips" role="group" aria-label="Choisir une ligne"></div>
+  <details class="imp" id="lnPanel"><summary>Répartir les élèves en lignes</summary>
+    <div class="row2" style="margin-top:8px"><label for="lnN" style="font-weight:700">Nombre de lignes</label><select id="lnN" style="max-width:90px"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select><button class="btn-s" onclick="lnAuto()">Répartir</button></div>
+    <p class="small" style="margin:8px 0 2px">Ou à la main : choisis une ligne, puis touche les élèves à placer dedans (le numéro peut aussi se saisir dans la fiche de chaque élève, onglet Séance).</p>
+    <div class="chips" id="lnPick"></div>
+  </details>
+  <div class="asgBan hidden" id="asgBan"></div>
   <p class="small" id="s10" style="margin:10px 4px 0"></p>
-  <div class="grid10" id="grid10"></div>
-  <p class="small" style="margin:14px 4px">Les élèves sont ceux de l'onglet Séance (tu peux y importer ta liste de classe). Un appui sur la tuile = 1 aller-retour = 50 m. « ½ » ajoute 25 m, « − » annule le dernier ajout.</p>
+  <div id="grid10"></div>
+  <p class="small" style="margin:14px 4px">Les élèves sont ceux de la classe choisie dans l'onglet Séance. Un appui sur la tuile = 1 aller-retour = 50 m. « ½ » ajoute 25 m, « − » annule le dernier ajout. Quand les élèves sont répartis en lignes, chaque ligne peut avoir son propre chrono de 10 minutes (choisis la ligne, puis « Départ »), ou tu lances un chrono commun avec « Toutes ».</p>
 </div>
 
 <!-- Onglet 4 : Suivi -->
@@ -884,14 +910,15 @@ const heatDim=p=>'hsl('+Math.round(12+Math.min(50,Math.max(0,p))/50*105)+' 40% 9
 
 /* ---------- Données de la séance ---------- */
 const uid=()=>Math.random().toString(36).slice(2,8);
-const newSw=()=>({id:uid(),nom:'',prenom:'',sexe:'',sp:[],lg:[]});
+const newSw=()=>({id:uid(),nom:'',prenom:'',lane:'',sexe:'',sp:[],lg:[]});
 const newSes=sw=>({id:uid(),nom:'',date:todayLocal(),classe:'',sw:sw&&sw.length?sw:[newSw()]});
 let SES=Object.assign(newSes(),ld('ses',{}));
 if(!Array.isArray(SES.sw)||!SES.sw.length)SES.sw=[newSw()];
-SES.sw.forEach(s=>{s.nom=s.nom||'';s.prenom=s.prenom||'';s.sp=s.sp||[];s.lg=s.lg||[];});
+SES.sw.forEach(s=>{s.nom=s.nom||'';s.prenom=s.prenom||'';s.lane=s.lane||'';s.sp=s.sp||[];s.lg=s.lg||[];});
+let CLS=ld('cls',[]);
 let HIST=ld('hist',[]);
 let RUN=ld('run',{});Object.keys(RUN).forEach(k=>{if(!SES.sw.some(s=>s.id===k))delete RUN[k];});
-const saveSes=()=>sv('ses',SES),saveRun=()=>sv('run',RUN);
+const saveSes=()=>{sv('ses',SES);syncRoster();},saveRun=()=>sv('run',RUN);
 const swOf=id=>SES.sw.find(s=>s.id===id);
 const metaIn=(k,v)=>{SES[k]=v;saveSes();};
 const dn=s=>((s.nom||'').toUpperCase()+' '+(s.prenom||'')).trim()||'Sans nom';
@@ -899,12 +926,13 @@ const dist=s=>(s.lg||[]).reduce((a,x)=>a+x.m,0);
 const arTxt=d=>{const a=Math.floor(d/50);return d%50?a+'½':String(a);};
 const cmpFr=(a,b)=>String(a).localeCompare(String(b),'fr',{sensitivity:'base'});
 const sortedSw=ses=>(ses||SES).sw.slice().sort((a,b)=>cmpFr(a.nom||a.prenom||'\uffff',b.nom||b.prenom||'\uffff')||cmpFr(a.prenom||'',b.prenom||''));
-const dur10=ses=>{const e=ses.e10;return(e&&e.start&&e.end)?Math.max(1,Math.min(600,(e.end-e.start)/1000)):600;};
+const eFor=(ses,s)=>{const e=ses.e10l&&s&&ses.e10l[s.lane||'none'];return(e&&e.start)?e:ses.e10;};
+const dur10=(ses,s)=>{const e=eFor(ses,s);return(e&&e.start&&e.end)?Math.max(1,Math.min(600,(e.end-e.start)/1000)):600;};
 const paceTxt=(d,T)=>{if(!(d>0))return '';const t=Math.round(T/(d/100));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 const kmh=(d,T)=>d>0?Math.round(d/1000/(T/3600)*10)/10:null;
 const act=ses=>new Set(rowsOf(ses).map(r=>r.s.id).concat(ses.sw.filter(s=>dist(s)>0).map(s=>s.id)));
 
-function fillMeta(){$('sNom').value=SES.nom||'';$('sClasse').value=SES.classe||'';$('sDate').value=SES.date||'';}
+function fillMeta(){$('sNom').value=SES.nom||'';$('sDate').value=SES.date||'';renderClasses();}
 
 /* ---------- Navigation ---------- */
 function showTab(n){
@@ -938,6 +966,7 @@ function cardHTML(s){
   const id=s.id,g=n=>'<label class="sx"><input type="radio" name="sx_'+id+'" '+(s.sexe===n[0]?'checked':'')+' onchange="swSex(\''+id+'\',\''+n[0]+'\')"><span><b>'+n[1]+'</b></span></label>';
   return '<div class="top"><input type="text" maxlength="40" placeholder="Nom" aria-label="Nom" value="'+esc(s.nom)+'" oninput="swNm(\''+id+'\',\'nom\',this.value)"><input type="text" maxlength="40" placeholder="Prénom" aria-label="Prénom" value="'+esc(s.prenom)+'" oninput="swNm(\''+id+'\',\'prenom\',this.value)"><button class="btn-s warn" onclick="swDel(\''+id+'\')" aria-label="Supprimer ce nageur">✕</button></div>'+
     '<div class="pillsOpt two" style="margin-top:8px">'+g(['G','Garçon'])+g(['F','Fille'])+'</div>'+
+    '<div class="lnrow"><label for="ln_'+id+'">Ligne (10 min)</label><input id="ln_'+id+'" type="number" inputmode="numeric" min="1" max="12" placeholder="n°" value="'+esc(s.lane||'')+'" oninput="swLane(\''+id+'\',this.value)"></div>'+
     '<div class="solo-ch" id="ch_'+id+'" data-seg="'+(hasRun(id)?'vite':'')+'"><div class="cdispC" id="ct_'+id+'">'+(hasRun(id)?elapsed(id).toFixed(2):'0.00')+'</div><div class="cbtns">'+btnsHTML(id)+'</div></div>'+
     tableHTML(s)+
     '<div class="row2" style="justify-content:space-between"><button class="plink" onclick="spAdd(\''+id+'\')">+ Sprint à la main</button></div>'+
@@ -962,6 +991,7 @@ function renderSwimmers(){
 
 /* ---------- Actions sur les nageurs et les sprints ---------- */
 function swNm(id,f,v){const s=swOf(id);if(s){s[f]=v;saveSes();}}
+function swLane(id,v){const s=swOf(id);if(!s)return;const n=parseInt(v,10);s.lane=(n>0&&n<100)?String(n):'';saveSes();}
 function swSex(id,v){const s=swOf(id);if(!s)return;s.sexe=v;saveSes();swDerive(s);}
 function spIn(id,k,f,v){const s=swOf(id);if(!s||!s.sp[k])return;s.sp[k][f]=num(v);saveSes();swDerive(s);}
 function spDel(id,k){const s=swOf(id);if(!s)return;s.sp.splice(k,1);saveSes();swCard(id);}
@@ -972,8 +1002,8 @@ function swAdd(){
 }
 function swDel(id){
   const s=swOf(id);if(!s)return;
-  if((s.sp.length||s.nom||s.prenom||s.lg.length)&&!confirm('Supprimer ce nageur et ses sprints ?'))return;
-  delete RUN[id];saveRun();SES.sw=SES.sw.filter(x=>x.id!==id);if(!SES.sw.length)SES.sw=[newSw()];saveSes();renderSwimmers();
+  if((s.sp.length||s.nom||s.prenom||s.lg.length)&&!confirm('Supprimer cet élève et ses résultats ? Il sera aussi retiré de la classe.'))return;
+  delRoster(id);delete RUN[id];saveRun();SES.sw=SES.sw.filter(x=>x.id!==id);if(!SES.sw.length)SES.sw=[newSw()];saveSes();renderSwimmers();
 }
 
 /* ---------- Chrono (un par nageur, repris même si la page est rechargée) ---------- */
@@ -1003,7 +1033,7 @@ function archive(){
 }
 function finalise(){
   if(Object.keys(RUN).length){toast('Arrête les chronos en cours avant de finaliser');return;}
-  if(e10s()==='run'){toast('Arrête le chrono des 10 min avant de finaliser');return;}
+  if(anyRun()){toast('Arrête le chrono des 10 min avant de finaliser');return;}
   if(!act(SES).size){toast('Rien à finaliser');return;}
   archive();$('toast').classList.remove('show');
   $('viewSeance').classList.add('hidden');$('viewBilan').classList.remove('hidden');
@@ -1011,7 +1041,7 @@ function finalise(){
 }
 function backSeance(){$('viewBilan').classList.add('hidden');$('viewSeance').classList.remove('hidden');$('scroll').scrollTop=0;}
 function bilanHTML(ses){
-  const rows=rowsOf(ses),A=act(ses),L=sortedSw(ses).filter(s=>dist(s)>0),T=dur10(ses);
+  const rows=rowsOf(ses),A=act(ses),L=sortedSw(ses).filter(s=>dist(s)>0);
   const noSex=ses.sw.filter(s=>s.sp.some(filled)&&!s.sexe),noPts=rows.filter(r=>!(r.t>0&&r.cb>0));
   const tag={gauche:'← gauche',dans:'✓ dans',droite:'droite →'};
   let h='<div class="card"><h2>Bilan de la séance</h2><p style="margin:0 0 10px"><b>'+esc(ses.nom||'Séance sans nom')+'</b>'+(ses.classe?' · '+esc(ses.classe):'')+' · '+fdate(ses.date)+'</p>'+
@@ -1033,39 +1063,54 @@ function bilanHTML(ses){
       '<p class="small" style="margin-top:8px">Chemin : position du sprint par rapport au chemin de progression (gauche : augmenter la fréquence ; droite : diminuer les CB). ★ : bingo (+50 pts).</p>';
   }
   if(L.length){
-    h+='<p style="margin:14px 0 6px"><b>Épreuve de 10 minutes</b></p><div style="overflow-x:auto"><table><thead><tr><th>Élève</th><th>A/R</th><th>Distance</th><th>Allure /100 m</th><th>km/h</th></tr></thead><tbody>'+
-      L.map(s=>{const d=dist(s);return '<tr><th style="text-align:left">'+esc(dn(s))+'</th><td>'+arTxt(d)+'</td><td><b>'+d+' m</b></td><td>'+paceTxt(d,T)+'</td><td>'+String(kmh(d,T)).replace('.',',')+'</td></tr>';}).join('')+'</tbody></table></div>'+
-      (T<600?'<p class="small" style="margin-top:8px">Chrono arrêté à '+Math.floor(T/60)+':'+String(Math.round(T%60)).padStart(2,'0')+' : allure et vitesse calculées sur ce temps.</p>':'');
+    h+='<p style="margin:14px 0 6px"><b>Épreuve de 10 minutes</b></p><div style="overflow-x:auto"><table><thead><tr><th>Élève</th><th>Ligne</th><th>A/R</th><th>Distance</th><th>Allure /100 m</th><th>km/h</th></tr></thead><tbody>'+
+      L.map(s=>{const d=dist(s),T=dur10(ses,s);return '<tr><th style="text-align:left">'+esc(dn(s))+'</th><td>'+esc(s.lane||'—')+'</td><td>'+arTxt(d)+'</td><td><b>'+d+' m</b></td><td>'+paceTxt(d,T)+'</td><td>'+String(kmh(d,T)).replace('.',',')+'</td></tr>';}).join('')+'</tbody></table></div>'+
+      (L.some(s=>dur10(ses,s)<600)?'<p class="small" style="margin-top:8px">Certains chronos ont été arrêtés avant 10 minutes : allure et vitesse sont calculées sur le temps réellement écoulé.</p>':'');
   }
   h+='<div class="btnbar"><button class="printbtn" onclick="exportCsv()">Exporter le CSV</button></div>'+
     '<div class="btnbar"><button class="printbtn sec" onclick="backSeance()">← Reprendre la séance</button></div>'+
-    '<div class="btnbar"><button class="printbtn sec" onclick="newSeance(true)">Nouvelle séance, mêmes élèves</button><button class="printbtn sec" onclick="newSeance(false)">Nouvelle séance vide</button></div></div>';
+    '<div class="btnbar"><button class="printbtn sec" onclick="newSeance()">Nouvelle séance (même classe)</button></div></div>';
   return h;
 }
-function newSeance(keep){
-  const sw=keep?SES.sw.map(s=>({id:uid(),nom:s.nom,prenom:s.prenom,sexe:s.sexe,sp:[],lg:[]})):null,classe=keep?SES.classe:'';
-  RUN={};saveRun();SES=newSes(sw);SES.classe=classe;saveSes();fillMeta();renderSwimmers();render10Bar();render10();backSeance();toast('Nouvelle séance prête');
+function newSeance(){
+  if(act(SES).size)archive();
+  const c=CLS.find(x=>x.id===SES.classId),base=(c?c.eleves:SES.sw.filter(s=>s.nom||s.prenom)),cid=SES.classId,cn=SES.classe;
+  const sw=base.map(e=>({id:e.id,nom:e.nom,prenom:e.prenom,lane:e.lane||'',sexe:e.sexe,sp:[],lg:[]}));
+  RUN={};saveRun();SES=newSes(sw);SES.classId=cid;SES.classe=cn;saveSes();fillMeta();renderSwimmers();render10Bar();render10();backSeance();toast('Nouvelle séance prête');
 }
 function renderHist(){
   const el=$('histList');
-  if(!HIST.length){el.innerHTML='<p class="small">Les séances finalisées apparaissent ici, avec leur export CSV.</p>';return;}
+  if(!HIST.length){el.innerHTML='<p class="small">Les séances enregistrées apparaissent ici : tu peux les rouvrir ou exporter leur CSV.</p>';return;}
   el.innerHTML=HIST.map((h,i)=>{const r=rowsOf(h),n10=h.sw.filter(s=>dist(s)>0).length,parts=[act(h).size+' élève'+(act(h).size>1?'s':'')];if(r.length)parts.push(r.length+' sprint'+(r.length>1?'s':''));if(n10)parts.push('10 min : '+n10);
-    return '<div class="cLine"><div class="cTop"><div><b>'+esc(h.nom||'Séance sans nom')+'</b><div class="small">'+fdate(h.date)+(h.classe?' · '+esc(h.classe):'')+' · '+parts.join(' · ')+'</div></div><div><button class="btn-s" onclick="exportCsv('+i+')">CSV</button> <button class="rm" onclick="histDel('+i+')" aria-label="Supprimer cette séance">✕</button></div></div></div>';}).join('');
+    return '<div class="cLine"><div class="cTop"><div><b>'+esc(h.nom||'Séance sans nom')+'</b><div class="small">'+fdate(h.date)+(h.classe?' · '+esc(h.classe):'')+' · '+parts.join(' · ')+'</div></div><div><button class="btn-s" onclick="histOpen('+i+')">Ouvrir</button> <button class="btn-s" onclick="exportCsv('+i+')">CSV</button> <button class="rm" onclick="histDel('+i+')" aria-label="Supprimer cette séance">✕</button></div></div></div>';}).join('');
+}
+function saveSeance(){
+  if(!act(SES).size){toast('Rien à enregistrer pour le moment');return;}
+  archive();toast('Séance enregistrée');
+}
+function histOpen(i){
+  const h=HIST[i];if(!h)return;
+  if(h.id!==SES.id&&act(SES).size)archive();
+  RUN={};saveRun();
+  SES=JSON.parse(JSON.stringify(h));delete SES.ts;
+  SES.sw.forEach(x=>{x.nom=x.nom||'';x.prenom=x.prenom||'';x.lane=x.lane||'';x.sp=x.sp||[];x.lg=x.lg||[];});
+  const c=CLS.find(x=>x.nom===SES.classe);SES.classId=c?c.id:'';SES.ro=true; /* séance rouverte : ne modifie pas la liste de la classe */
+  saveSes();fillMeta();renderSwimmers();render10Bar();render10();backSeance();toast('Séance rouverte');
 }
 function histDel(i){if(!confirm('Supprimer cette séance de la liste ?'))return;HIST.splice(i,1);sv('hist',HIST);renderHist();}
 
 /* ---------- Export CSV (séparateur « ; », virgule décimale, ouverture directe dans Excel en français) ---------- */
 function csvOf(ses){
   const q=v=>'"'+String(v===null||v===undefined?'':v).replace(/"/g,'""')+'"',n=v=>(v===null||v===undefined||v==='')?'':String(v).replace('.',',');
-  const lab={gauche:'À gauche',dans:'Dans le chemin',droite:'À droite'},T=dur10(ses);
-  const lines=[['Séance','Date','Classe','Nom','Prénom','Genre','Épreuve','Sprint','Temps (s)','CB','Fréquence (cycles/min)','Points','Bingo','Position dans le chemin','Allers-retours (50 m)','Distance (m)','Allure (min:s /100 m)','Vitesse (km/h)'].map(q).join(';')];
+  const lab={gauche:'À gauche',dans:'Dans le chemin',droite:'À droite'};
+  const lines=[['Séance','Date','Classe','Nom','Prénom','Genre','Ligne','Épreuve','Sprint','Temps (s)','CB','Fréquence (cycles/min)','Points','Bingo','Position dans le chemin','Allers-retours (50 m)','Distance (m)','Allure (min:s /100 m)','Vitesse (km/h)'].map(q).join(';')];
   ses.sw.forEach(s=>{
-    const base=[q(ses.nom),q(fdate(ses.date)),q(ses.classe),q(s.nom),q(s.prenom),q(s.sexe==='F'?'Fille':(s.sexe==='G'?'Garçon':''))];
+    const base=[q(ses.nom),q(fdate(ses.date)),q(ses.classe),q(s.nom),q(s.prenom),q(s.sexe==='F'?'Fille':(s.sexe==='G'?'Garçon':'')),s.lane?s.lane:''];
     s.sp.forEach((p,k)=>{
       if(!filled(p))return;
       lines.push(base.concat([q('Sprint'),k+1,n(p.t),n(p.cb),n(freqOf(p.t,p.cb)),n(scoreOf(s.sexe,p.t,p.cb)),q(isBingo(s.sexe,p.t,p.cb)?'oui':''),q(lab[pathSide(s.sexe,p.t,p.cb)]||''),'','','','']).join(';'));
     });
-    const d=dist(s);
+    const d=dist(s),T=dur10(ses,s);
     if(d>0)lines.push(base.concat([q('10 min'),'','','','','','','',n(d/50),d,q(paceTxt(d,T)),n(kmh(d,T))]).join(';'));
   });
   return '\ufeff'+lines.join('\r\n');
@@ -1129,48 +1174,145 @@ function impList(){
   saveSes();renderSwimmers();render10();$('impTxt').value='';toast(L.length+' élève'+(L.length>1?'s':'')+' ajouté'+(L.length>1?'s':''));
 }
 
-/* ---------- Épreuve de 10 minutes : un appui par aller-retour (50 m) ---------- */
-const TOT=600;let ms={},audio=null,t10=null;
-const e10s=()=>{const e=SES.e10;return(!e||!e.start)?'idle':(e.end?'done':'run');};
-const remain=()=>Math.max(0,TOT-(Date.now()-SES.e10.start)/1000);
+/* ---------- Classes (listes d'élèves conservées dans l'appli) ---------- */
+const saveCls=()=>sv('cls',CLS);
+const rosterOn=()=>!!SES.classId&&!SES.ro;
+function syncRoster(){
+  if(!rosterOn())return;const c=CLS.find(x=>x.id===SES.classId);if(!c)return;
+  SES.sw.forEach(s=>{
+    const i=c.eleves.findIndex(x=>x.id===s.id);
+    if(!(s.nom||s.prenom)){if(i>=0)c.eleves.splice(i,1);return;}
+    const e={id:s.id,nom:s.nom,prenom:s.prenom,sexe:s.sexe,lane:s.lane||''};
+    if(i<0)c.eleves.push(e);else c.eleves[i]=e;
+  });
+  saveCls();renderClasses();
+}
+function delRoster(id){if(!rosterOn())return;const c=CLS.find(x=>x.id===SES.classId);if(c){c.eleves=c.eleves.filter(x=>x.id!==id);saveCls();}}
+function ensureClass(){
+  const c0=CLS.find(c=>c.id===SES.classId);
+  if(c0){SES.classe=c0.nom;return;}
+  if(SES.classe){let c=CLS.find(x=>x.nom===SES.classe);if(!c){c={id:uid(),nom:SES.classe,eleves:[]};CLS.push(c);saveCls();}SES.classId=c.id;}
+  else SES.classId='';
+}
+function renderClasses(){
+  const sel=$('clSel');if(!sel)return;
+  sel.innerHTML='<option value="">— Aucune classe —</option>'+CLS.map(c=>'<option value="'+c.id+'"'+(c.id===SES.classId?' selected':'')+'>'+esc(c.nom)+' ('+c.eleves.length+' élève'+(c.eleves.length>1?'s':'')+')</option>').join('');
+  $('clDel').classList.toggle('hidden',!SES.classId);
+}
+function chooseClass(id){
+  if(id===SES.classId)return;
+  if(act(SES).size){archive();toast('Séance précédente enregistrée');}
+  const c=CLS.find(x=>x.id===id);
+  RUN={};saveRun();
+  SES=newSes(c?c.eleves.map(e=>({id:e.id,nom:e.nom,prenom:e.prenom,lane:e.lane||'',sexe:e.sexe,sp:[],lg:[]})):null);
+  SES.classId=c?c.id:'';SES.classe=c?c.nom:'';
+  saveSes();LN='all';fillMeta();renderSwimmers();render10Bar();render10();backSeance();
+}
+function addClass(){
+  const nom=(prompt('Nom de la nouvelle classe (ex. 6e A)')||'').trim();if(!nom)return;
+  if(CLS.some(c=>c.nom.toLowerCase()===nom.toLowerCase())){toast('Cette classe existe déjà');return;}
+  const c={id:uid(),nom:nom,eleves:[]};CLS.push(c);saveCls();
+  if(!SES.classId&&SES.sw.some(s=>s.nom||s.prenom)){SES.classId=c.id;SES.classe=nom;SES.ro=false;saveSes();fillMeta();toast('Classe créée avec les élèves déjà saisis');}
+  else chooseClass(c.id);
+}
+function delClass(){
+  const c=CLS.find(x=>x.id===SES.classId);if(!c)return;
+  if(!confirm('Supprimer la classe « '+c.nom+' » et sa liste d\'élèves ? Les séances enregistrées sont conservées.'))return;
+  CLS=CLS.filter(x=>x.id!==c.id);saveCls();SES.classId='';SES.classe='';saveSes();fillMeta();toast('Classe supprimée');
+}
+
+/* ---------- Épreuve de 10 minutes : un appui par aller-retour (50 m), chrono général ou par ligne ---------- */
+const TOT=600;let ms={},audio=null,t10=null,LN='all',ASG=null;
+const eOf=k=>k==='all'?SES.e10:(SES.e10l&&SES.e10l[k]);
+const setE=(k,v)=>{if(k==='all'){SES.e10=v;return;}SES.e10l=SES.e10l||{};if(v)SES.e10l[k]=v;else delete SES.e10l[k];};
+const stOf=k=>{const e=eOf(k);return(!e||!e.start)?'idle':(e.end?'done':'run');};
+const remOf=k=>Math.max(0,TOT-(Date.now()-eOf(k).start)/1000);
+const runKeys=()=>['all'].concat(Object.keys(SES.e10l||{})).filter(k=>stOf(k)==='run');
+const anyRun=()=>runKeys().length>0;
+const laneKey=s=>s.lane||'none';
+const laneSw=k=>k==='all'?SES.sw:SES.sw.filter(s=>laneKey(s)===k);
+const laneName=k=>k==='all'?'toute la classe':(k==='none'?'élèves sans ligne':'ligne '+k);
+const lanesUsed=()=>[...new Set(SES.sw.map(s=>s.lane).filter(Boolean))].sort((a,b)=>a-b);
 const mmss=r=>{r=Math.ceil(r);return Math.floor(r/60)+':'+String(r%60).padStart(2,'0');};
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
 function beep(n){try{if(!audio)return;for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.35;o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.2);}}catch(e){}}
 function render10Bar(){
-  const st=e10s(),b=$('bt10'),bar=$('bar10');if(!b)return;
-  bar.dataset.st=st;bar.classList.remove('low');
+  const k=LN,st=stOf(k),b=$('bt10'),bar=$('bar10');if(!b)return;
+  bar.dataset.st=st;bar.classList.remove('low');$('sc10').textContent='Chrono : '+laneName(k);
   if(st==='idle'){$('tm10').textContent=mmss(TOT);b.className='big chrono';b.textContent='▶ Départ des 10 min';}
-  else if(st==='run'){$('tm10').textContent=mmss(remain());b.className='big recup';b.textContent='■ Arrêter';}
-  else{$('tm10').textContent=mmss(Math.max(0,TOT-(SES.e10.end-SES.e10.start)/1000));b.className='big chrono';b.textContent='↺ Remise à zéro';}
+  else if(st==='run'){$('tm10').textContent=mmss(remOf(k));b.className='big recup';b.textContent='■ Arrêter';}
+  else{const e=eOf(k);$('tm10').textContent=mmss(Math.max(0,TOT-(e.end-e.start)/1000));b.className='big chrono';b.textContent='↺ Remise à zéro';}
 }
-function btn10(){const st=e10s();if(st==='idle')start10();else if(st==='run')stop10(false);else reset10();}
+function btn10(){const st=stOf(LN);if(st==='idle')start10();else if(st==='run')stop10(LN,false);else reset10();}
 function start10(){
-  SES.e10={start:Date.now(),end:null};ms={};saveSes();
+  setE(LN,{start:Date.now(),end:null});saveSes();
   try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume&&audio.resume();}catch(e){}
-  beep(1);buzz(80);render10Bar();ensure10();
+  beep(1);buzz(80);render10Bar();renderChips();ensure10();
 }
-function stop10(auto){
-  const e=SES.e10;if(!e)return;e.end=auto?e.start+TOT*1000:Date.now();saveSes();render10Bar();
-  if(auto){beep(3);buzz([300,150,300,150,600]);toast('Temps écoulé !');}else buzz(60);
+function stop10(k,auto){
+  const e=eOf(k);if(!e)return;e.end=auto?e.start+TOT*1000:Date.now();saveSes();render10Bar();renderChips();
+  if(auto){beep(3);buzz([300,150,300,150,600]);toast('Temps écoulé : '+laneName(k));}else buzz(60);
 }
 function reset10(){
-  if((e10s()!=='idle'||SES.sw.some(s=>dist(s)>0))&&!confirm('Remettre le chrono et tous les compteurs des 10 min à zéro ?'))return;
-  SES.sw.forEach(s=>{s.lg=[];});SES.e10=null;ms={};saveSes();render10Bar();render10();
+  const L=laneSw(LN);
+  if((stOf(LN)!=='idle'||L.some(s=>dist(s)>0))&&!confirm('Remettre à zéro le chrono et les compteurs : '+laneName(LN)+' ?'))return;
+  L.forEach(s=>{s.lg=[];});
+  if(LN==='all'){SES.e10=null;SES.e10l={};}else setE(LN,null);
+  saveSes();render10Bar();render10();
 }
 function tick10(){
-  if(e10s()!=='run'){clearInterval(t10);t10=null;return;}
-  const r=remain();$('tm10').textContent=mmss(r);$('bar10').classList.toggle('low',r<=60);
-  [[300,'5 min restantes'],[60,'1 min restante'],[10,'10 secondes']].forEach(k=>{if(r<=k[0]&&!ms[k[0]]){ms[k[0]]=true;buzz(120);toast(k[1]);}});
-  if(r<=0)stop10(true);
+  const R=runKeys();if(!R.length){clearInterval(t10);t10=null;return;}
+  R.forEach(k=>{
+    const r=remOf(k);
+    if(k===LN){$('tm10').textContent=mmss(r);$('bar10').classList.toggle('low',r<=60);}
+    [[300,'5 min restantes'],[60,'1 min restante'],[10,'10 secondes']].forEach(m=>{const f=k+'_'+m[0];if(r<=m[0]&&!ms[f]){ms[f]=true;buzz(120);toast(m[1]+' · '+laneName(k));}});
+    if(r<=0)stop10(k,true);
+  });
 }
 const ensure10=()=>{if(!t10)t10=setInterval(tick10,250);};
+
+/* lignes : filtre, répartition automatique ou à la main */
+function renderChips(){
+  const L=lanesUsed(),el=$('lnChips'),noL=SES.sw.some(s=>!s.lane);
+  if(!L.length){el.classList.add('hidden');if(LN!=='all'){LN='all';render10Bar();}return;}
+  if(LN!=='all'&&LN!=='none'&&L.indexOf(LN)<0)LN='all';
+  if(LN==='none'&&!noL)LN='all';
+  el.classList.remove('hidden');
+  const chip=(k,t,n)=>{const st=k==='all'?'':stOf(k);return '<button class="chip'+(LN===k?' on':'')+'" aria-pressed="'+(LN===k)+'" onclick="setLN(\''+k+'\')">'+(st==='run'?'● ':(st==='done'?'✓ ':''))+t+' <small>'+n+'</small></button>';};
+  el.innerHTML=chip('all','Toutes',SES.sw.length)+L.map(l=>chip(l,'Ligne '+l,laneSw(l).length)).join('')+(noL?chip('none','Sans ligne',laneSw('none').length):'');
+}
+function setLN(k){LN=k;render10Bar();render10();}
+function renderPick(){
+  $('lnPick').innerHTML=[1,2,3,4,5,6,7,8].map(n=>'<button class="chip'+(ASG===String(n)?' on':'')+'" onclick="lnPick(\''+n+'\')">'+n+'</button>').join('')+'<button class="chip'+(ASG===''?' on':'')+'" onclick="lnPick(\'\')">Aucune</button>';
+}
+function showBan(){
+  const b=$('asgBan');
+  if(ASG===null){b.classList.add('hidden');return;}
+  b.classList.remove('hidden');
+  b.innerHTML='Mode répartition : touche les élèves pour les placer en <b>'+(ASG===''?'« sans ligne »':'ligne '+ASG)+'</b>. <button class="btn-s" onclick="asgEnd()">Terminer</button>';
+}
+function lnPick(v){ASG=v;renderPick();showBan();render10();}
+function asgEnd(){ASG=null;renderPick();showBan();render10();}
+function lnAuto(){
+  const n=parseInt($('lnN').value,10),L=sortedSw();if(!L.length)return;
+  const size=Math.ceil(L.length/n);
+  L.forEach((s,i)=>{s.lane=String(Math.floor(i/size)+1);});
+  saveSes();render10();renderSwimmers();toast('Élèves répartis en '+Math.min(n,Math.ceil(L.length/size))+' lignes (ordre alphabétique)');
+}
+
+/* tuiles */
 function tileHTML(s){
   const d=dist(s),id=s.id,nom=(s.nom||'').toUpperCase(),prenom=s.prenom||'';
-  return '<div class="tile" id="tl_'+id+'" onclick="lgAdd(\''+id+'\',50)" role="button" aria-label="Un aller-retour de plus pour '+esc(dn(s))+'">'+
+  return '<div class="tile" id="tl_'+id+'" onclick="tapTile(\''+id+'\')" role="button" aria-label="'+esc(dn(s))+'">'+
     '<div class="tn"><b>'+esc(prenom||nom||'Élève '+(SES.sw.indexOf(s)+1))+'</b><small>'+esc(prenom?nom:'')+'</small></div>'+
-    '<div class="tc" id="tc_'+id+'">'+arTxt(d)+'</div><div class="td" id="td_'+id+'">'+d+' m</div>'+
+    '<div class="tc" id="tc_'+id+'">'+arTxt(d)+'</div><div class="td"><span id="td_'+id+'">'+d+' m</span><span class="lb" id="tb_'+id+'">'+(s.lane?'L'+esc(s.lane):'')+'</span></div>'+
     '<button class="tm" aria-label="Annuler le dernier ajout" onclick="event.stopPropagation();lgUndo(\''+id+'\')">−</button>'+
     '<button class="th" aria-label="Ajouter une demi-longueur, 25 m" onclick="event.stopPropagation();lgAdd(\''+id+'\',25)">½</button></div>';
+}
+function tapTile(id){
+  const s=swOf(id);if(!s)return;
+  if(ASG!==null){s.lane=ASG;saveSes();const b=$('tb_'+id);if(b)b.textContent=s.lane?'L'+s.lane:'';renderChips();buzz(10);const t=$('tl_'+id);if(t){t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');}return;}
+  lgAdd(id,50);
 }
 function tileUp(s,pop){
   const d=dist(s),c=$('tc_'+s.id),m=$('td_'+s.id),t=$('tl_'+s.id);
@@ -1181,12 +1323,23 @@ function tileUp(s,pop){
 function lgAdd(id,m){const s=swOf(id);if(!s)return;s.lg.push({m:m,ts:Date.now()});saveSes();tileUp(s,true);buzz(12);}
 function lgUndo(id){const s=swOf(id);if(!s||!s.lg.length)return;s.lg.pop();saveSes();tileUp(s,false);buzz(8);}
 function render10Stats(){
-  const D=SES.sw.map(dist),tot=D.reduce((a,b)=>a+b,0),n=D.filter(x=>x>0).length;
+  const D=laneSw(LN).map(dist),tot=D.reduce((a,b)=>a+b,0),n=D.filter(x=>x>0).length;
   $('s10').textContent=n?n+' élève'+(n>1?'s':'')+' · moyenne '+Math.round(tot/n)+' m · record '+Math.max.apply(null,D)+' m':"Touche la tuile d'un élève à chaque aller-retour (50 m).";
 }
-function render10(){$('grid10').innerHTML=sortedSw().map(tileHTML).join('');render10Stats();}
-function init10(){if(e10s()==='run'){const r=remain();[300,60,10].forEach(k=>{if(r<=k)ms[k]=true;});ensure10();}render10Bar();render10();}
-
+function render10(){
+  renderChips();renderPick();showBan();
+  const list=sortedSw().filter(s=>LN==='all'||laneKey(s)===LN),group=ASG===null&&LN==='all'&&lanesUsed().length>0;
+  let h;
+  if(group){
+    const keys=lanesUsed().concat(SES.sw.some(s=>!s.lane)?['none']:[]);
+    h=keys.map(k=>{const L=list.filter(s=>laneKey(s)===k);return '<div class="lnh">'+(k==='none'?'Sans ligne':'Ligne '+k)+' · '+L.length+' élève'+(L.length>1?'s':'')+'</div><div class="grid10">'+L.map(tileHTML).join('')+'</div>';}).join('');
+  }else h='<div class="grid10">'+list.map(tileHTML).join('')+'</div>';
+  $('grid10').innerHTML=h;$('grid10').classList.toggle('asg',ASG!==null);render10Stats();
+}
+function init10(){
+  runKeys().forEach(k=>{const r=remOf(k);[300,60,10].forEach(m=>{if(r<=m)ms[k+'_'+m]=true;});});
+  if(anyRun())ensure10();render10Bar();render10();
+}
 
 /* ---------- Suivi d'une séance à l'autre (élèves reconnus par nom + prénom) ---------- */
 let SUI=Object.assign({epr:'10',classe:null},ld('sui',{}));let suKeys=[];
@@ -1201,7 +1354,7 @@ function suiviData(epr,classe){
   S.forEach(h=>h.sw.forEach(s=>{
     const k=keyOf(s);if(k==='|')return;
     let v=null,x={};
-    if(epr==='10'){const d=dist(s);if(d>0){const T=dur10(h);v=d;x={ar:arTxt(d),pace:paceTxt(d,T),kmh:kmh(d,T)};}}
+    if(epr==='10'){const d=dist(s);if(d>0){const T=dur10(h,s);v=d;x={ar:arTxt(d),pace:paceTxt(d,T),kmh:kmh(d,T)};}}
     else{let best=null;s.sp.forEach(p=>{const pts=scoreOf(s.sexe,p.t,p.cb);if(pts!==null&&(best===null||pts>best)){best=pts;x={t:p.t,cb:p.cb};}});v=best;}
     if(v===null)return;
     if(!map.has(k))map.set(k,{s:s,k:k,pts:[]});
@@ -1272,7 +1425,7 @@ function suiviCsv(){
   saveCsv('\ufeff'+lines.join('\r\n'),'sprint-solo_suivi-'+(is10?'10min':'sprint')+'_'+(slug(SUI.classe)||'toutes-classes')+'.csv');
 }
 /* ---------- Démarrage ---------- */
-fillMeta();renderSwimmers();renderHist();
+ensureClass();saveSes();fillMeta();renderSwimmers();renderHist();
 if(Object.keys(RUN).length)ensureTimer();
 init10();
 
