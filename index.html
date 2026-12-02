@@ -792,6 +792,15 @@ html.has-sheet #scroll>header,html.has-sheet #scroll>main,html.has-sheet #scroll
 #grid10.asg .tile{cursor:copy}
 .tmw{flex:none;min-width:132px}
 .sc10{font-size:12px;font-weight:800;text-align:center;color:#35506A;margin-top:4px}
+
+/* ----- Couleur par ligne ----- */
+.bar10{border-color:var(--bc,#145DA0)}
+.chip.lc{border-color:var(--lc);color:var(--lc)}
+.chip.lc.on{background:var(--lc);color:#fff}
+.lnh{color:var(--lc,#145DA0);border-left:6px solid var(--lc,#145DA0);padding-left:8px}
+.lanePick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.lp{width:100%;height:44px;min-width:0;min-height:0;padding:0;border-radius:14px;border:2px solid var(--lc);background:#fff;color:var(--lc);font-weight:900;font-size:16px;cursor:pointer;box-shadow:none}
+.lp.on{background:var(--lc);color:#fff}
 </style>
 </head>
 <body>
@@ -921,6 +930,8 @@ let RUN=ld('run',{});Object.keys(RUN).forEach(k=>{if(!SES.sw.some(s=>s.id===k))d
 const saveSes=()=>{sv('ses',SES);syncRoster();},saveRun=()=>sv('run',RUN);
 const swOf=id=>SES.sw.find(s=>s.id===id);
 const metaIn=(k,v)=>{SES[k]=v;saveSes();};
+const LANE_COL=['#145DA0','#E8541C','#2E9E5B','#7B3FB5','#C2255C','#0B8A94','#A16207','#5A6B7B'];
+const laneCol=l=>{const n=parseInt(l,10);return n>0?LANE_COL[(n-1)%8]:'';};
 const dn=s=>((s.nom||'').toUpperCase()+' '+(s.prenom||'')).trim()||'Sans nom';
 const dist=s=>(s.lg||[]).reduce((a,x)=>a+x.m,0);
 const arTxt=d=>{const a=Math.floor(d/50);return d%50?a+'½':String(a);};
@@ -967,6 +978,7 @@ function cardHTML(s){
   return '<div class="top"><input type="text" maxlength="40" placeholder="Nom" aria-label="Nom" value="'+esc(s.nom)+'" oninput="swNm(\''+id+'\',\'nom\',this.value)"><input type="text" maxlength="40" placeholder="Prénom" aria-label="Prénom" value="'+esc(s.prenom)+'" oninput="swNm(\''+id+'\',\'prenom\',this.value)"><button class="btn-s warn" onclick="swDel(\''+id+'\')" aria-label="Supprimer ce nageur">✕</button></div>'+
     '<div class="pillsOpt two" style="margin-top:8px">'+g(['G','Garçon'])+g(['F','Fille'])+'</div>'+
     '<div class="lnrow"><label for="ln_'+id+'">Ligne (10 min)</label><input id="ln_'+id+'" type="number" inputmode="numeric" min="1" max="12" placeholder="n°" value="'+esc(s.lane||'')+'" oninput="swLane(\''+id+'\',this.value)"></div>'+
+    '<div class="lanePick" role="group" aria-label="Choisir la ligne">'+[1,2,3,4,5,6,7,8].map(n=>'<button class="lp'+(s.lane===String(n)?' on':'')+'" style="--lc:'+laneCol(n)+'" aria-pressed="'+(s.lane===String(n))+'" aria-label="Ligne '+n+'" onclick="swLanePick(\''+id+'\','+n+')">'+n+'</button>').join('')+'</div>'+
     '<div class="solo-ch" id="ch_'+id+'" data-seg="'+(hasRun(id)?'vite':'')+'"><div class="cdispC" id="ct_'+id+'">'+(hasRun(id)?elapsed(id).toFixed(2):'0.00')+'</div><div class="cbtns">'+btnsHTML(id)+'</div></div>'+
     tableHTML(s)+
     '<div class="row2" style="justify-content:space-between"><button class="plink" onclick="spAdd(\''+id+'\')">+ Sprint à la main</button></div>'+
@@ -985,13 +997,17 @@ function swDerive(s){
 }
 function swCard(id){const s=swOf(id),el=$('sw_'+id);if(s&&el){el.innerHTML=cardHTML(s);swDerive(s);}}
 function renderSwimmers(){
-  $('swList').innerHTML=SES.sw.map(s=>'<div class="coachCard" id="sw_'+s.id+'">'+cardHTML(s)+'</div>').join('');
+  $('swList').innerHTML=SES.sw.map(s=>'<div class="coachCard" id="sw_'+s.id+'"'+(s.lane?' style="--ac:'+laneCol(s.lane)+'"':'')+'>'+cardHTML(s)+'</div>').join('');
   SES.sw.forEach(swDerive);
 }
 
 /* ---------- Actions sur les nageurs et les sprints ---------- */
 function swNm(id,f,v){const s=swOf(id);if(s){s[f]=v;saveSes();}}
-function swLane(id,v){const s=swOf(id);if(!s)return;const n=parseInt(v,10);s.lane=(n>0&&n<100)?String(n):'';saveSes();}
+function swLane(id,v){
+  const s=swOf(id);if(!s)return;const n=parseInt(v,10);s.lane=(n>0&&n<100)?String(n):'';saveSes();
+  const el=$('sw_'+id);if(el){if(s.lane)el.style.setProperty('--ac',laneCol(s.lane));else el.style.removeProperty('--ac');}
+}
+function swLanePick(id,n){const s=swOf(id);if(!s)return;swLane(id,s.lane===String(n)?'':String(n));swCard(id);}
 function swSex(id,v){const s=swOf(id);if(!s)return;s.sexe=v;saveSes();swDerive(s);}
 function spIn(id,k,f,v){const s=swOf(id);if(!s||!s.sp[k])return;s.sp[k][f]=num(v);saveSes();swDerive(s);}
 function spDel(id,k){const s=swOf(id);if(!s)return;s.sp.splice(k,1);saveSes();swCard(id);}
@@ -1238,7 +1254,7 @@ const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
 function beep(n){try{if(!audio)return;for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.35;o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.2);}}catch(e){}}
 function render10Bar(){
   const k=LN,st=stOf(k),b=$('bt10'),bar=$('bar10');if(!b)return;
-  bar.dataset.st=st;bar.classList.remove('low');$('sc10').textContent='Chrono : '+laneName(k);
+  bar.dataset.st=st;bar.classList.remove('low');if(laneCol(LN))bar.style.setProperty('--bc',laneCol(LN));else bar.style.removeProperty('--bc');$('sc10').textContent='Chrono : '+laneName(k);
   if(st==='idle'){$('tm10').textContent=mmss(TOT);b.className='big chrono';b.textContent='▶ Départ des 10 min';}
   else if(st==='run'){$('tm10').textContent=mmss(remOf(k));b.className='big recup';b.textContent='■ Arrêter';}
   else{const e=eOf(k);$('tm10').textContent=mmss(Math.max(0,TOT-(e.end-e.start)/1000));b.className='big chrono';b.textContent='↺ Remise à zéro';}
@@ -1278,12 +1294,12 @@ function renderChips(){
   if(LN!=='all'&&LN!=='none'&&L.indexOf(LN)<0)LN='all';
   if(LN==='none'&&!noL)LN='all';
   el.classList.remove('hidden');
-  const chip=(k,t,n)=>{const st=k==='all'?'':stOf(k);return '<button class="chip'+(LN===k?' on':'')+'" aria-pressed="'+(LN===k)+'" onclick="setLN(\''+k+'\')">'+(st==='run'?'● ':(st==='done'?'✓ ':''))+t+' <small>'+n+'</small></button>';};
+  const chip=(k,t,n)=>{const st=k==='all'?'':stOf(k);return '<button class="chip'+(LN===k?' on':'')+(k!=='all'&&k!=='none'?' lc':'')+'"'+(k!=='all'&&k!=='none'?' style="--lc:'+laneCol(k)+'"':'')+' aria-pressed="'+(LN===k)+'" onclick="setLN(\''+k+'\')">'+(st==='run'?'● ':(st==='done'?'✓ ':''))+t+' <small>'+n+'</small></button>';};
   el.innerHTML=chip('all','Toutes',SES.sw.length)+L.map(l=>chip(l,'Ligne '+l,laneSw(l).length)).join('')+(noL?chip('none','Sans ligne',laneSw('none').length):'');
 }
 function setLN(k){LN=k;render10Bar();render10();}
 function renderPick(){
-  $('lnPick').innerHTML=[1,2,3,4,5,6,7,8].map(n=>'<button class="chip'+(ASG===String(n)?' on':'')+'" onclick="lnPick(\''+n+'\')">'+n+'</button>').join('')+'<button class="chip'+(ASG===''?' on':'')+'" onclick="lnPick(\'\')">Aucune</button>';
+  $('lnPick').innerHTML=[1,2,3,4,5,6,7,8].map(n=>'<button class="chip lc'+(ASG===String(n)?' on':'')+'" style="--lc:'+laneCol(n)+'" onclick="lnPick(\''+n+'\')">'+n+'</button>').join('')+'<button class="chip'+(ASG===''?' on':'')+'" onclick="lnPick(\'\')">Aucune</button>';
 }
 function showBan(){
   const b=$('asgBan');
@@ -1303,7 +1319,7 @@ function lnAuto(){
 /* tuiles */
 function tileHTML(s){
   const d=dist(s),id=s.id,nom=(s.nom||'').toUpperCase(),prenom=s.prenom||'';
-  return '<div class="tile" id="tl_'+id+'" onclick="tapTile(\''+id+'\')" role="button" aria-label="'+esc(dn(s))+'">'+
+  return '<div class="tile" id="tl_'+id+'" onclick="tapTile(\''+id+'\')" role="button" aria-label="'+esc(dn(s))+'"'+(s.lane?' style="--ac:'+laneCol(s.lane)+'"':'')+'>'+
     '<div class="tn"><b>'+esc(prenom||nom||'Élève '+(SES.sw.indexOf(s)+1))+'</b><small>'+esc(prenom?nom:'')+'</small></div>'+
     '<div class="tc" id="tc_'+id+'">'+arTxt(d)+'</div><div class="td"><span id="td_'+id+'">'+d+' m</span><span class="lb" id="tb_'+id+'">'+(s.lane?'L'+esc(s.lane):'')+'</span></div>'+
     '<button class="tm" aria-label="Annuler le dernier ajout" onclick="event.stopPropagation();lgUndo(\''+id+'\')">−</button>'+
@@ -1311,7 +1327,7 @@ function tileHTML(s){
 }
 function tapTile(id){
   const s=swOf(id);if(!s)return;
-  if(ASG!==null){s.lane=ASG;saveSes();const b=$('tb_'+id);if(b)b.textContent=s.lane?'L'+s.lane:'';renderChips();buzz(10);const t=$('tl_'+id);if(t){t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');}return;}
+  if(ASG!==null){s.lane=ASG;saveSes();const b=$('tb_'+id),t0=$('tl_'+id);if(b)b.textContent=s.lane?'L'+s.lane:'';if(t0){if(s.lane)t0.style.setProperty('--ac',laneCol(s.lane));else t0.style.removeProperty('--ac');}renderChips();buzz(10);const t=$('tl_'+id);if(t){t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');}return;}
   lgAdd(id,50);
 }
 function tileUp(s,pop){
@@ -1332,7 +1348,7 @@ function render10(){
   let h;
   if(group){
     const keys=lanesUsed().concat(SES.sw.some(s=>!s.lane)?['none']:[]);
-    h=keys.map(k=>{const L=list.filter(s=>laneKey(s)===k);return '<div class="lnh">'+(k==='none'?'Sans ligne':'Ligne '+k)+' · '+L.length+' élève'+(L.length>1?'s':'')+'</div><div class="grid10">'+L.map(tileHTML).join('')+'</div>';}).join('');
+    h=keys.map(k=>{const L=list.filter(s=>laneKey(s)===k);return '<div class="lnh"'+(k==='none'?'':' style="--lc:'+laneCol(k)+'"')+'>'+(k==='none'?'Sans ligne':'Ligne '+k)+' · '+L.length+' élève'+(L.length>1?'s':'')+'</div><div class="grid10">'+L.map(tileHTML).join('')+'</div>';}).join('');
   }else h='<div class="grid10">'+list.map(tileHTML).join('')+'</div>';
   $('grid10').innerHTML=h;$('grid10').classList.toggle('asg',ASG!==null);render10Stats();
 }
